@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         The Old New Thing comments
 // @namespace    https://m417z.com/
-// @version      1.1.4
+// @version      1.1.5
 // @description  Shows archived comments for old pages of The Old New Thing, fixes old links
 // @author       m417z
 // @match        https://devblogs.microsoft.com/oldnewthing/*
@@ -20,8 +20,8 @@
 
     async function loadComments() {
         const params = new URLSearchParams(window.location.search);
-        const postId = params.get('p');
-        if (!postId?.match(/^[0-9]+$/) || parseInt(postId, 10) > 100635) {
+        const postId = params.get('p')?.match(/^([0-9]+)\/?$/)?.[1];
+        if (!postId || parseInt(postId, 10) > 100635) {
             return;
         }
 
@@ -99,7 +99,11 @@
             }
             if ((match = link.href.match(/^https?:\/\/blogs\.msdn\.microsoft\.com\/oldnewthing\/(.*)$/))) {
                 link.href = `https://devblogs.microsoft.com/oldnewthing/${match[1]}`;
-                continue;
+            }
+            // The site redirects "?p=N" to "?p=N/", so without the slash a
+            // link to a comment on the current page reloads it.
+            if ((match = link.href.match(/^(https:\/\/devblogs\.microsoft\.com\/oldnewthing\/[^?#]*\?p=[0-9]+)(#.*)?$/))) {
+                link.href = `${match[1]}/${match[2] || ''}`;
             }
         }
     }
